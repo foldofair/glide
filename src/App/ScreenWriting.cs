@@ -96,17 +96,16 @@ namespace Glide.App
 
         public RectI Measure(Drawing d)
         {
-            if (d.Kind == ActionKind.Write)
-            {
-                RectI monitor = d.At.HasValue ? MonitorAt(d.At.Value) : MonitorAt(new PointI());
-                return new TextLook(d, monitor, Native.ScaleAt(monitor)).Box;
-            }
-            PointI near = d.Kind == ActionKind.Arrow ? d.To : d.Kind == ActionKind.Draw ? new PointI(d.Map.Region.X, d.Map.Region.Y) : new PointI(d.Around.X, d.Around.Y);
-            RectI whole = MonitorAt(near);
-            double unit = Native.ScaleAt(whole);
+            return Measure(d, MonitorAt(d.Kind == ActionKind.Write ? d.At ?? new PointI() : d.Kind == ActionKind.Arrow ? d.To : d.Kind == ActionKind.Draw ? new PointI(d.Map.Region.X, d.Map.Region.Y) : new PointI(d.Around.X, d.Around.Y)));
+        }
+
+        public static RectI Measure(Drawing d, RectI monitor)
+        {
+            double unit = Native.ScaleAt(monitor);
+            if (d.Kind == ActionKind.Write) return new TextLook(d, monitor, unit).Box;
             double l = double.MaxValue, t = double.MaxValue, r = double.MinValue, b = double.MinValue, wide = (d.Size ?? 3 * unit) / 2;
             foreach (Point p in Hand.Draw(d, unit).SelectMany(s => s.Points)) { l = Math.Min(l, p.X); t = Math.Min(t, p.Y); r = Math.Max(r, p.X); b = Math.Max(b, p.Y); }
-            return new RectI((int)(l - wide), (int)(t - wide), (int)(r - l + 2 * wide) + 1, (int)(b - t + 2 * wide) + 1).Intersect(whole);
+            return new RectI((int)(l - wide), (int)(t - wide), (int)(r - l + 2 * wide) + 1, (int)(b - t + 2 * wide) + 1).Intersect(monitor);
         }
 
         public void Show(Drawing d)
