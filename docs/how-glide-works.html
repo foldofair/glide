@@ -1,0 +1,639 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>How Glide works</title>
+<meta name="description" content="An interactive walkthrough of Glide, a Windows app that lets Claude work on your PC. It follows one made-up request step by step. The page loads nothing from the internet.">
+<script>document.documentElement.classList.add('js')</script>
+<style>
+:root{
+  color-scheme:light dark;
+  /* the colours of Glide itself: blue while it works, peach for a question, plum for what went wrong */
+  --blue:#a1c8fa; --blue-light:#acdcfc; --blue-dense:#4880cf; --deep:#0f284d; --peach:#ffc6a9; --plum:#7d3056;
+  --sky1:light-dark(#7db1f2,#0d1b30); --sky2:light-dark(#acdcfc,#1b3252); --sky3:light-dark(#e6f3fe,#2b4a70);
+  --hill1:light-dark(#8fbdf5,#24416a); --hill2:light-dark(#4880cf,#1a3155); --hill3:light-dark(#0f284d,#0b182b);
+  --ink:light-dark(#0f284d,#e4effd); --soft:light-dark(#4a6180,#a9c1df); --paper:light-dark(#fff,#1d2228); --line:light-dark(#d3deed,#38475a);
+  --coral:light-dark(#0f284d,#a1c8fa); --on-coral:light-dark(#fff,#0f284d); --sun:light-dark(#d4e8ff,#35588a); --frame:light-dark(#0c1c33,#46597a);
+  --head:"Segoe UI Variable Display","Segoe UI",system-ui,sans-serif;
+}
+:root[data-theme=light]{color-scheme:light}
+:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--paper);color:var(--ink);font:16px/1.5 "Segoe UI Variable Text","Segoe UI",system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{margin:0;font-family:var(--head);font-weight:600;line-height:1.15;letter-spacing:-.01em;text-wrap:balance}
+h1{font-size:clamp(34px,4vw,48px)}
+h2{font-size:clamp(25px,2.7vw,34px)}
+h3{font-size:26px}
+p{margin:0;text-wrap:pretty}
+button{font:inherit;color:inherit;cursor:pointer}
+button:disabled{cursor:default}
+:focus-visible{outline:3px solid var(--coral);outline-offset:2px}
+.wrap{max-width:1240px;margin:auto}
+.band{padding:clamp(36px,5vw,72px) max(4vw,16px)}
+
+/* ---------- the scene ---------- */
+.sky{position:relative;isolation:isolate;overflow:clip;padding:clamp(18px,2.6vw,36px) max(4vw,16px) 0;background:linear-gradient(var(--sky1),var(--sky2) 46%,var(--sky3) 86%)}
+.land{position:absolute;inset:auto 0 0;width:100%;height:clamp(170px,25vw,330px);z-index:-1}
+.show{max-width:1240px;margin:auto;display:grid;grid-template-columns:minmax(300px,360px) minmax(0,1fr);gap:clamp(20px,3vw,46px);align-items:start}
+.lead{margin:10px 0 18px;font-size:17px;max-width:62ch}
+.panel{background:var(--paper);padding:20px 20px 18px;border-radius:14px}
+.js .texts{display:grid}
+.js .texts>*{grid-area:1/1;visibility:hidden}
+.js .texts>.on{visibility:visible}
+.texts article{padding-bottom:12px}
+.texts h2{font-size:23px;margin-bottom:8px}
+.texts small{display:block;margin-top:10px;font-size:13px;color:var(--soft)}
+code{font:13px "Cascadia Mono",Consolas,monospace;overflow-wrap:anywhere}
+.ctl{display:grid;gap:12px}
+.nav{display:flex;gap:8px;align-items:center}
+.nav button,.any button{min-height:44px;padding:0 16px;border-radius:11px;border:1.5px solid var(--ink);background:none;font-weight:600}
+.nav .next{background:var(--coral);border-color:var(--coral);color:var(--on-coral);flex:1}
+.nav button:disabled,.any button:disabled{opacity:.38}
+.dots{display:flex;margin:10px -4px 0}
+.dots button{flex:1;height:26px;border:0;background:none;padding:0 3px}
+.dots button::before{content:"";display:block;height:6px;border-radius:3px;background:var(--line)}
+.dots .past::before{background:var(--soft)}
+.dots .now::before{background:var(--coral)}
+.any{display:flex;flex-wrap:wrap;gap:8px;align-items:center;padding-top:14px;border-top:1px solid var(--line)}
+.any p{flex-basis:100%;font-size:14px;color:var(--soft)}
+.any button{border-width:1px;flex:1;line-height:1.2;padding:0 8px}
+.sock{display:block;width:150px;margin:26px 0 0 26px}
+
+/* who is talking to whom */
+.way{position:relative;display:grid;grid-template-columns:104px minmax(0,1fr) 104px minmax(0,1fr) 104px;margin-bottom:12px}
+.st{text-align:center;line-height:1.2}
+.st svg{display:block;width:72px;height:60px;margin:0 auto 4px;overflow:visible}
+.st b{display:block;font:600 17px/1.2 var(--head)}
+.st span{font-size:13.5px}
+.st .halo{fill:none}
+.st.busy .halo{fill:var(--sun)}
+.lane{position:relative;height:92px}
+.lane svg{position:absolute;inset:0 0 auto;width:100%;height:62px;overflow:visible}
+.lane path{fill:none;stroke:#fff;stroke-width:3;stroke-dasharray:2 8;stroke-linecap:round;vector-effect:non-scaling-stroke;opacity:.75}
+.lane.used path{opacity:1;stroke-dasharray:none}
+.tag{position:absolute;left:0;right:0;top:32px;text-align:center;font-weight:600;font-size:15px;line-height:1.25}
+.plane{position:absolute;left:0;top:0;width:62px;height:28px;overflow:visible;pointer-events:none}
+
+.said{display:none;margin:-4px 0 12px;text-align:center;font-weight:600;font-size:15px;min-height:46px}
+/* the PC */
+.screen{position:relative;height:clamp(440px,42vw,530px);overflow:hidden;border:10px solid var(--frame);border-radius:14px;background:linear-gradient(160deg,#55709a,#2f4a73 60%,#1c3154);color:#1a1f26;font-size:14px;line-height:1.4}
+.stand{height:46px;width:190px;margin:auto;background:var(--frame);clip-path:polygon(34% 0,66% 0,69% 72%,100% 86%,100% 100%,0 100%,0 86%,31% 72%)}
+.task{position:absolute;inset:auto 0 0;height:26px;background:#0f1f38;display:flex;gap:8px;justify-content:center;align-items:center}
+.task i{width:14px;height:14px;border-radius:4px;background:#6f8db8}
+.task i:nth-child(2){background:#a9b8cc}.task i:nth-child(3){background:#8fbdf5}
+.win{position:absolute;background:#fff;border-radius:8px;box-shadow:0 14px 34px #02141b66;overflow:hidden}
+.mail{inset:92px 4% 40px;display:grid;grid-template:32px 1fr/33% 1fr}
+.mail>b{grid-column:1/-1;padding:6px 14px;background:#e8eef1;font-weight:600}
+.list{margin:0;padding:0;list-style:none;border-right:1px solid #dbe3e7;color:#59626e;overflow:hidden}
+.list li{padding:9px 14px;border-bottom:1px solid #edf1f3;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.list li:first-child{background:#e6edf6;color:#1a1f26}
+.list b{display:block}
+.read{padding:12px 16px;display:flex;flex-direction:column;gap:8px;align-items:flex-start}
+.read h4{margin:0;font-size:17px;line-height:1.2}
+.from{display:flex;gap:10px;align-items:center;line-height:1.25}
+.from i{width:36px;height:36px;border-radius:50%;background:#4a6180;color:#fff;font:600 17px/36px "Segoe UI",system-ui,sans-serif;text-align:center;flex:none}
+.ubtn{display:inline-block;border:1px solid #c3ccd3;border-radius:6px;background:#fff;color:#1a1f26;padding:4px 14px;font-weight:600;font-size:14px;line-height:1.5}
+.ubtn.hit{background:#cfe2ee}
+.pick{flex:1;font-weight:400;position:relative}
+.pick::after{content:"";position:absolute;right:14px;top:9px;width:7px;height:7px;border:solid #59626e;border-width:0 2px 2px 0;transform:rotate(45deg)}
+.draft{align-self:stretch;flex:1;display:none;flex-direction:column;gap:8px;align-items:flex-end;justify-content:flex-end}
+.draft div{align-self:stretch;flex:1;max-height:84px;min-height:44px;border:1px solid #9fb0ba;border-radius:6px;padding:8px 10px}
+.draft div::after{content:"";border-left:2px solid #1a1f26;margin-left:1px}
+.open .draft{display:flex}.open #reply{display:none}
+.sent .draft div{background:#eef6ee;border-color:#a9cfae}.sent .draft div::after{display:none}
+.sent #send{background:#1f7a45;border-color:#1f7a45;color:#fff}
+
+/* Glide itself, drawn after the real one: a shape of paint that says what is going on */
+.body,.work{position:absolute;color:var(--deep);background:linear-gradient(150deg,var(--blue-light),var(--blue) 45%,#7fabee);border-radius:22px;box-shadow:0 0 7px 1px #a1c8facc}
+.bar{z-index:5;bottom:38px;left:50%;transform:translateX(-50%);padding:6px 10px;text-align:center;font-weight:600}
+.bar.says{padding:14px 24px 8px;width:min(400px,92%)}
+.bar p{font-size:16px}
+.bar small{display:block;margin:4px 0 6px;font-weight:400;font-size:13px;color:#314d72}
+.signs{display:flex;justify-content:center;gap:2px}
+.sign{width:36px;height:32px;border:0;border-radius:16px;background:none;padding:0;color:var(--deep)}
+.sign:hover{background:#0f284d24}
+.sign svg{display:block;width:18px;height:18px;margin:auto;fill:currentColor}
+.work{z-index:6;left:0;top:0;margin:30px 0 0 34px;padding:8px 18px 9px;font-weight:500;white-space:nowrap;transition:transform .85s cubic-bezier(.45,.05,.2,1);pointer-events:none}
+.row{display:flex;flex-wrap:wrap;gap:6px 9px;align-items:center}
+.dot{width:10px;height:10px;border-radius:50%;background:#1d5bb8;flex:none}
+
+.mut{color:#59626e}
+.row .end{margin-left:auto;display:flex;gap:6px}
+.gb{border:1px solid #d5dae1;border-radius:6px;background:#fff;color:#1a1f26;min-height:32px;padding:0 11px;font-size:14px}
+.gb:disabled{opacity:.45}
+.nopic{position:absolute;z-index:5;top:12px;left:50%;transform:translateX(-50%);background:var(--deep);color:#fff;font-size:13px;padding:2px 12px;border-radius:12px;white-space:nowrap}
+.ask{position:absolute;z-index:4;left:50%;bottom:38px;width:min(390px,92%);transform:translateX(-50%);display:flex;flex-direction:column-reverse;align-items:center;text-align:center}
+.ask p{margin:0 0 20px;padding:6px 16px;border-radius:14px;background:#fff;color:var(--deep);box-shadow:0 1px 6px #0f284d33;font:400 17px/1.35 var(--head)}
+.hear{position:relative;width:116px;margin:0 auto;padding:6px 10px}
+.hear::after{content:"";position:absolute;left:14%;right:16%;top:-11px;height:12px;background:linear-gradient(90deg,#abdafc,#a2cbfa);border-radius:50% 50% 0 0/100% 100% 0 0;box-shadow:0 -5px 6px -3px #a1c8facc;transform-origin:50% 100%;animation:voice 1.1s ease-in-out infinite alternate}
+@keyframes voice{0%{transform:scaleY(.25) translateX(-6%)}45%{transform:scaleY(1) translateX(2%)}70%{transform:scaleY(.5) translateX(5%)}100%{transform:scaleY(.9) translateX(-2%)}}
+
+.hear .sign{background:var(--deep);color:var(--blue);width:32px}
+.finder{position:absolute;z-index:3;inset:6px 6px 32px;pointer-events:none;background:
+  linear-gradient(#fff,#fff) 0 0/34px 4px,linear-gradient(#fff,#fff) 0 0/4px 34px,linear-gradient(#fff,#fff) 100% 0/34px 4px,linear-gradient(#fff,#fff) 100% 0/4px 34px,
+  linear-gradient(#fff,#fff) 0 100%/34px 4px,linear-gradient(#fff,#fff) 0 100%/4px 34px,linear-gradient(#fff,#fff) 100% 100%/34px 4px,linear-gradient(#fff,#fff) 100% 100%/4px 34px;background-repeat:no-repeat}
+.finder::after{content:"";position:absolute;inset:0;background:#fff;opacity:0;animation:flash .7s ease-out}
+@keyframes flash{0%{opacity:0}25%{opacity:.85}100%{opacity:0}}
+.slip{position:absolute;z-index:4;right:4%;top:66px;width:min(290px,88%);background:#fff;padding:12px 16px 14px;box-shadow:0 10px 24px #02101f55;border-radius:14px}
+.slip b{display:block}
+.slip .big{font:600 18px/1.25 var(--head);margin:4px 0}
+.lamps{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin-top:10px;font-size:13px;text-align:center;font-weight:600}
+.lamps span{padding:5px 2px;border-radius:6px;background:#e6edf6;color:#4a6180}
+.lamps .lit{background:var(--deep);color:#fff}
+.ring{position:absolute;z-index:6;left:0;top:0;border-radius:9px;border:3px solid var(--blue-dense);box-shadow:0 0 5px var(--blue);pointer-events:none}
+.ptr{position:absolute;z-index:7;left:0;top:0;width:26px;height:34px;transition:transform .85s cubic-bezier(.45,.05,.2,1);pointer-events:none}
+[hidden]{display:none!important}
+
+/* ---------- three answers ---------- */
+.rules{background:var(--hill3);color:#fff}
+.rules .band{padding-block:clamp(16px,2vw,28px) 28px}
+.rules .wrap{display:grid;grid-template-columns:1fr 1fr;gap:14px 48px;align-items:end}
+.rules,.travel{overflow:clip}
+.fields,.halves{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));width:min(1240px,100% - 2*max(4vw,16px));margin:auto}
+.halves{grid-template-columns:1fr 1fr}
+.fields>div,.halves>div{position:relative;padding:clamp(24px,3vw,44px) clamp(16px,2.4vw,36px) clamp(28px,3.4vw,52px)}
+.halves>div{padding:clamp(28px,4vw,60px) clamp(16px,3vw,48px)}
+.fields>:first-child,.halves>:first-child{padding-left:0}.fields>:last-child,.halves>:last-child{padding-right:0}
+.fields>:first-child::before,.halves>:first-child::before,.fields>:last-child::after,.halves>:last-child::after{content:"";position:absolute;top:0;bottom:0;width:50vw;background:inherit}
+.fields>:first-child::before,.halves>:first-child::before{right:100%}
+.fields>:last-child::after,.halves>:last-child::after{left:100%}
+.f1{background:var(--blue);color:var(--deep)}.f2{background:#dfebfb;color:var(--deep)}.f3{background:var(--plum);color:#fef4f8}
+.fields h3{font-size:clamp(28px,2.8vw,38px)}
+.fields ul{list-style:none;margin:20px 0 0;padding:0;display:grid;gap:12px}
+.fields li{display:grid;grid-template-columns:118px minmax(0,1fr);gap:12px;align-items:center;line-height:1.3}
+.fig{justify-self:start;max-width:118px;display:flex;gap:4px;align-items:center;font-size:13.5px;color:#1a1f26;white-space:nowrap}
+.fig .ubtn{padding:3px 12px;font-size:13.5px}
+kbd{display:inline-block;font:600 13px/1 "Segoe UI",system-ui,sans-serif;color:#1a1f26;background:#fff;border:1px solid #9aa8b0;border-bottom-width:3px;border-radius:5px;padding:6px 7px}
+.fld{background:#fff;border:1px solid #9fb0ba;border-radius:4px;padding:3px 8px;overflow:hidden;text-overflow:ellipsis}
+.term{background:#10222b;color:#e9f3f5;border-radius:4px;padding:4px 10px;font:600 14px Consolas,monospace}
+.fig svg{width:40px;height:34px}
+
+/* ---------- your hand ---------- */
+.two{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1fr);gap:clamp(28px,5vw,80px);align-items:center}
+.two h2+p{margin-top:12px;font-size:17px;max-width:56ch}
+figure{margin:26px 0 0}
+figure svg{display:block;width:100%}
+figcaption{margin-top:12px;font-size:15px;color:var(--soft);max-width:62ch}
+.keys{margin:0}
+.keys div{display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,1fr);gap:16px;align-items:center;padding:13px 0;border-top:1px solid var(--line)}
+.keys div:last-child{border-bottom:1px solid var(--line)}
+.keys dt{display:flex;flex-wrap:wrap;gap:4px;font-weight:600}
+.keys dd{margin:0}
+
+/* ---------- what travels ---------- */
+.stay{background:var(--hill3);color:#fff}.leave{background:var(--sky2)}
+.travel ul{list-style:none;margin:18px 0 0;padding:0;display:grid;gap:12px;max-width:52ch}
+.travel li b{display:block;font-size:18px}
+.travel p{margin-top:18px;max-width:56ch}
+.meter{display:grid;gap:16px}
+.meter div{display:grid;grid-template-columns:1fr auto;gap:4px 12px;font-weight:600}
+.meter i{grid-column:1/-1;height:22px;background:var(--line);border-radius:3px;overflow:hidden}
+.meter i::before{content:"";display:block;height:100%;width:var(--v);background:var(--coral)}
+.meter p{font-size:14px;color:var(--soft)}
+footer{background:var(--hill3);color:#fff}
+footer .wrap{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:28px;align-items:center}
+footer p{margin-top:12px;font-size:17px;max-width:64ch}
+footer code{font-size:15px;background:#ffffff24;padding:2px 6px;border-radius:3px}
+footer svg{width:clamp(120px,18vw,230px);overflow:visible}
+
+@media(max-width:1020px){
+  .show{grid-template-columns:minmax(0,1fr);gap:18px}
+  .sock{display:none}
+  .lead{margin-bottom:14px}
+  .screen{height:460px}
+  .ctl{grid-template-columns:1fr 1fr;gap:28px;align-items:end}
+  .any{border:0;padding:0}
+  .dots{margin-bottom:-10px}
+  .rules .wrap,.two{grid-template-columns:minmax(0,1fr)}
+}
+@media(max-width:720px){
+  .ctl{grid-template-columns:minmax(0,1fr);gap:14px}
+}
+@media(min-width:821px) and (max-width:1000px){.fields li{grid-template-columns:minmax(0,1fr);gap:5px}}
+@media(max-width:820px){
+  .fields,.halves{grid-template-columns:minmax(0,1fr)}
+  .fields>div,.halves>div{padding-inline:0}
+  .fields>div::before,.halves>div::before,.fields>div::after,.halves>div::after{content:"";position:absolute;top:0;bottom:0;width:50vw;background:inherit}
+  .fields>div::before,.halves>div::before{right:100%}.fields>div::after,.halves>div::after{left:100%}
+}
+@media(max-width:560px){
+  .way{grid-template-columns:78px minmax(0,1fr) 78px minmax(0,1fr) 78px}
+  .st svg{width:56px;height:48px}.st span{font-size:13px}
+  .tag{display:none}.said{display:block}
+  .plane{width:46px}
+  .mail{grid-template-columns:0 1fr;inset:112px 3% 36px}
+  .list{visibility:hidden}
+  .screen{height:500px;border-width:7px}
+  .keys div{grid-template-columns:minmax(0,1fr);gap:4px}
+  footer .wrap{grid-template-columns:minmax(0,1fr)}footer svg{display:none}
+}
+@media(prefers-reduced-motion:reduce){*,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<section class="sky">
+  <svg class="land" viewBox="0 0 1200 300" preserveAspectRatio="none" aria-hidden="true">
+    <path fill="var(--hill1)" d="M0 128C130 66 240 96 372 126 520 160 640 48 806 74c140 22 250 74 394 26v200H0z"/>
+    <path fill="var(--hill2)" d="M0 196c170-70 322-24 484-6 180 20 300-58 476-34 104 14 170 34 240 12v132H0z"/>
+    <path fill="var(--hill3)" d="M0 262c210-42 420-16 622-6 218 10 390-30 578-12v56H0z"/>
+  </svg>
+
+  <div class="show">
+    <div>
+      <h1>How Glide works</h1>
+      <p class="lead">Claude does the thinking. Glide looks, checks and clicks. You decide. Follow one made-up request from your words to the mouse.</p>
+
+      <div class="panel">
+        <div class="texts" id="texts" aria-live="polite">
+          <article id="t-ask" class="on"><h2>You say what you want</h2>
+            <p>Start Glide, and a blue shape at the bottom of the screen is already listening. Just speak. Your voice is turned into text on this PC, and when you stop, Glide starts. If some words were hard to understand, Claude is told so.</p>
+            <small>In the project: <code>Core/Voice.cs</code>, <code>Core/SpeechEngine.cs</code></small></article>
+          <article id="t-words"><h2>Your words travel to Claude</h2>
+            <p>While you are still speaking, Glide starts Claude Code in the background. That is Anthropic’s own program, signed in with your plan. It passes your words on, and Claude gets exactly one tool to work with: Glide.</p>
+            <small>In the project: <code>Core/ClaudeCodeModel.cs</code></small></article>
+          <article id="t-look"><h2>A picture goes with them</h2>
+            <p>Glide watches the screen live, but only on your PC. Claude can’t watch video, so Glide sends still pictures at the right moments. The first one goes with your words. Glide’s own shapes are left out, and no picture is saved.</p>
+            <small>In the project: <code>Core/LiveView.cs</code>, <code>Core/ScreenCapture.cs</code></small></article>
+          <article id="t-idea"><h2>Claude suggests a step</h2>
+            <p>It is only a suggestion: a spot in the picture, what to do there, and a note for you. Glide waits until the whole answer has arrived and your plan covers it. An answer that breaks off is never carried out.</p>
+            <small>In the project: <code>Core/ReplyReader.cs</code></small></article>
+          <article id="t-check"><h2>Glide checks it</h2>
+            <p>Glide asks Windows what is really at that spot. Then fixed rules decide. Neither Claude nor any text on the screen can change them. “Reply” only opens a box, so this step may go ahead.</p>
+            <small>In the project: <code>Core/SafetyPolicy.cs</code></small></article>
+          <article id="t-act"><h2>The mouse moves</h2>
+            <p>The pointer travels to the marked spot. Right before the click, Glide looks once more at what is under it. If that has changed, it does not click and shows Claude a new picture instead.</p>
+            <small>In the project: <code>Core/InputExecutor.cs</code></small></article>
+          <article id="t-again"><h2>Then it starts over</h2>
+            <p>As soon as the screen has come to rest, Claude gets to see what has changed on it. That way it always knows what its last step really did. This round types the answer to Dana.</p>
+            <small>In the project: <code>Core/AgentSession.cs</code></small></article>
+          <article id="t-send"><h2>You asked for it, so it is sent</h2>
+            <p>“Tell Dana” means that the reply may go out, so it goes out. Glide doesn’t ask back. Next, Claude wants to tidy up and delete Dana’s mail. Nobody asked for that.</p>
+            <small>In the project: <code>Core/Deeds.cs</code></small></article>
+          <article id="t-twice"><h2>Claude has to look twice</h2>
+            <p>Your words don’t mention deleting, so Glide holds that step back and has Claude compare it with what you said. Claude leaves it out. You are not asked, and you see none of it.</p>
+            <small>In the project: <code>Core/SafetyPolicy.cs</code></small></article>
+          <article id="t-done"><h2>Done, and you hear about it</h2>
+            <p>Claude checks the last picture, then tells you in a sentence or two what was done. The microphone stays open, so you can simply say the next thing.</p>
+            <small>In the project: <code>App/Controller.cs</code>, <code>App/Body.cs</code></small></article>
+          <article id="t-paused"><h2>You do something yourself</h2>
+            <p>A click or a key of yours is enough, even in the middle of a word. Glide lets you finish and then goes on by itself. Claude first gets a new picture, because you may have changed something. To keep it waiting, press Esc once.</p>
+            <small>In the project: <code>Core/InputMonitor.cs</code></small></article>
+          <article id="t-stopped"><h2>Stopped for good</h2>
+            <p>Esc twice ends the task at any moment. Claude Code ends with it, so nothing carries on in the background. What was already done stays done.</p>
+            <small>In the project: <code>Core/RunControl.cs</code></small></article>
+        </div>
+        <div class="ctl">
+          <div>
+            <div class="nav"><button id="back">Back</button><button id="next" class="next">Next</button></div>
+            <div class="dots" id="dots"></div>
+          </div>
+          <div class="any">
+            <p>While it works, step in whenever you like:</p>
+            <button id="touch">Click somewhere yourself</button><button id="esc">Press Esc twice</button>
+          </div>
+        </div>
+      </div>
+
+      <svg class="sock" viewBox="0 0 150 130" aria-hidden="true">
+        <path fill="var(--frame)" d="M20 6h5v124h-5z"/>
+        <path fill="#fff" d="m25 10 112 24v18L25 52z"/>
+        <path fill="#4880cf" d="m25 10 24 5v36l-24 1zM73 20l22 5v26H73zM117 30l20 4v18h-20z"/>
+        <path fill="#00000022" d="M25 40l112 6v6L25 52z"/>
+      </svg>
+    </div>
+
+    <div>
+      <div class="way" id="way">
+        <div class="st" data-st="you">
+          <svg viewBox="0 0 72 60" aria-hidden="true"><circle class="halo" cx="36" cy="30" r="35"/><path fill="#4880cf" d="M10 60c0-17 11-25 26-25s26 8 26 25z"/><circle cx="36" cy="19" r="15" fill="#7a4a32"/><path fill="#2a1a14" d="M21 19c0-11 7-16 15-16s15 5 15 16c-5-6-9-8-15-8s-10 2-15 8z"/></svg>
+          <b>You</b><span>decide</span></div>
+        <div class="lane" id="laneA"><svg viewBox="0 0 100 62" preserveAspectRatio="none" aria-hidden="true"><path d="M2 58Q50-50 98 58"/></svg><span class="tag"></span></div>
+        <div class="st" data-st="glide">
+          <svg viewBox="0 0 72 60" aria-hidden="true"><circle class="halo" cx="36" cy="30" r="35"/><rect x="8" y="8" width="56" height="38" rx="4" fill="var(--frame)"/><rect x="12" y="12" width="48" height="30" fill="#a1c8fa"/><path fill="var(--frame)" d="M31 46h10l2 8h7v4H22v-4h7z"/><path fill="#fff" stroke="#0d1f28" stroke-width="2" stroke-linejoin="round" d="m31 17 16 14-8 .6 4.500 8-3.600 1.800-4.300-8-4.600 5z"/></svg>
+          <b>Glide</b><span>on your PC</span></div>
+        <div class="lane" id="laneB"><svg viewBox="0 0 100 62" preserveAspectRatio="none" aria-hidden="true"><path d="M2 58Q50-50 98 58"/></svg><span class="tag"></span></div>
+        <div class="st" data-st="claude">
+          <svg viewBox="0 0 72 60" aria-hidden="true"><circle class="halo" cx="36" cy="30" r="35"/><path fill="#fff" d="M18 50a13 13 0 0 1-2-25.800A19 19 0 0 1 52 19a15.500 15.500 0 0 1 3 31z"/><path fill="#cfe6ef" d="M18 50a13 13 0 0 1-11.500-7C20 47 50 47 69 38a15.500 15.500 0 0 1-14 12z"/><g fill="#0b2a3b"><circle cx="25" cy="33" r="3.500"/><circle cx="37" cy="33" r="3.500"/><circle cx="49" cy="33" r="3.500"/></g></svg>
+          <b>Claude</b><span>on your plan</span></div>
+        <svg class="plane" id="plane" viewBox="0 0 64 28" aria-hidden="true">
+          <path fill="#e3eff3" d="M39 11 51 0l4 .5L47 11z"/><path fill="#fff" d="M6 12.500 30 9.500c14-2 26 .500 31 4.500-5 4-19 5-31 3L6 15.500z"/><path fill="#24416a" d="M42 9.300c6-.4 11 .9 14 3.200l-13 .7z"/>
+          <path fill="#fff" stroke="#9cc4d2" stroke-width=".7" d="M37 13.500 17 27.500h7l22-13z"/><path fill="#4880cf" d="m7 13.500-5-11h8l5 10.500zM0 1.500h14v2H0z"/>
+        </svg>
+      </div>
+
+      <p class="said" id="said"></p>
+      <div class="screen" id="screen">
+        <div class="win mail" id="mail">
+          <b>Mail</b>
+          <ul class="list"><li><b>Dana</b>Thursday?</li><li><b>Library</b>Your books are due</li><li><b>Bike shop</b>Ready to collect</li></ul>
+          <div class="read">
+            <div class="from"><i>D</i><div><b>Dana</b><br><span class="mut">to you, 9:12</span></div></div>
+            <h4>Thursday?</h4>
+            <div>Hi! Does Thursday at ten still work for you?</div>
+            <div class="row" id="acts"><span class="ubtn" id="reply">Reply</span><span class="ubtn" id="del">Delete</span></div>
+            <div class="draft"><div id="typed"></div><span class="ubtn" id="send">Send</span></div>
+          </div>
+        </div>
+        <div class="task" aria-hidden="true"><i></i><i></i><i></i></div>
+
+        <div class="ask" id="gAsk"><div class="body hear"><div class="signs"><button class="sign" id="start" aria-label="Done speaking"><svg viewBox="0 0 16 16" aria-hidden="true"><rect x="5.400" y="1" width="5.200" height="8.600" rx="2.600"/><path fill="none" stroke="currentColor" stroke-width="1.600" stroke-linecap="round" d="M3.200 7.600a4.800 4.800 0 0 0 9.600 0M8 12.400v2.200M5.800 14.800h4.400"/></svg></button></div></div><p>You say: “Tell Dana that Thursday at ten works”</p></div>
+
+        <div class="work" id="work" hidden></div>
+        <div class="body bar" id="bar" hidden>
+          <p id="bSays"></p><small id="bMore"></small>
+          <div class="signs"><button class="sign" id="bPause" aria-label="Pause"><svg viewBox="0 0 16 16" aria-hidden="true"><rect x="4" y="3" width="2.600" height="10" rx="1"/><rect x="9.400" y="3" width="2.600" height="10" rx="1"/></svg></button>
+            <span class="sign" id="bMic"><svg viewBox="0 0 16 16" style="margin-top:7px" aria-hidden="true"><rect x="5.400" y="1" width="5.200" height="8.600" rx="2.600"/><path fill="none" stroke="currentColor" stroke-width="1.600" stroke-linecap="round" d="M3.200 7.600a4.800 4.800 0 0 0 9.600 0M8 12.400v2.200M5.800 14.800h4.400"/></svg></span>
+            <button class="sign" id="bStop" aria-label="Stop"><svg viewBox="0 0 16 16" aria-hidden="true"><rect x="3.600" y="3.600" width="8.800" height="8.800" rx="1.600"/></svg></button></div>
+        </div>
+        <div class="slip" id="doubt" hidden><b>Claude suggested</b><div class="big">“Delete”, a button in Mail</div>“Tell Dana that Thursday at ten works” does not mention that.<div class="lamps"><span>Go ahead</span><span class="lit">Look again</span><span>Refuse</span></div></div>
+        <div class="nopic" id="nopic" hidden>Glide is not in the picture</div>
+        <div class="finder" id="finder" hidden></div>
+        <div class="slip" id="slip" hidden><b>Claude suggests</b><div class="big" id="spot"></div>“Opens a reply to Dana.”</div>
+        <div class="slip" id="judge" hidden><b>Windows says this spot is</b><div class="big">“Reply”, a button in Mail</div><div class="lamps"><span class="lit">Go ahead</span><span>Look again</span><span>Refuse</span></div></div>
+        <div class="ring" id="ring" hidden></div>
+        <svg class="ptr" id="ptr" viewBox="0 0 26 34" aria-hidden="true"><path fill="#fff" stroke="#10222b" stroke-width="2" stroke-linejoin="round" d="M2 2v25l6.500-6 4.500 11 5-2-4.500-10.500H23z"/></svg>
+      </div>
+      <div class="stand"></div>
+    </div>
+  </div>
+</section>
+
+<section class="rules">
+  <div class="band"><div class="wrap">
+    <h2>Every action gets one of three answers</h2>
+    <p>The rules are part of Glide and compare each action with what you said. None of the answers is a question to you. If you would rather be asked, you can choose that in Settings.</p>
+  </div></div>
+  <div class="fields">
+    <div class="f1"><h3>Goes ahead</h3><p>You asked for it, or it changes nothing</p>
+      <ul>
+        <li><span class="fig"><span class="ubtn">Send</span></span>Sending, posting, deleting or buying what you asked for</li>
+        <li><span class="fig"><span class="ubtn">Reply</span></span>Clicking a harmless button</li>
+        <li><span class="fig"><span class="fld">Hi Dana, …</span></span>Typing into a text box</li>
+        <li><span class="fig"><kbd>Ctrl</kbd><kbd>Z</kbd></span>Undoing, copying, selecting</li>
+        <li><span class="fig"><svg viewBox="0 0 40 34" aria-hidden="true"><rect x="11" y="1" width="18" height="32" rx="9" fill="#fff" stroke="#0b2a3b" stroke-width="2"/><rect x="18" y="7" width="4" height="9" rx="2" fill="#0b2a3b"/></svg></span>Scrolling</li>
+      </ul></div>
+    <div class="f2"><h3>Claude looks twice</h3><p>Your words don’t mention it</p>
+      <ul>
+        <li><span class="fig"><span class="ubtn">Delete</span></span>Sending, deleting, installing or uploading something</li>
+        <li><span class="fig"><span class="fld">4242 4242 …</span></span>Typing a card number or something like a password</li>
+        <li><span class="fig"><span class="term">&gt;_</span></span>Running or pasting a command</li>
+        <li><span class="fig"><span class="ubtn">Send</span></span>Sending something you wanted to read first</li>
+      </ul></div>
+    <div class="f3"><h3>Left to you</h3><p>Glide keeps its hands off</p>
+      <ul>
+        <li><span class="fig"><span class="fld">••••••••</span></span>Typing into a password box. It goes on once you have done that.</li>
+        <li><span class="fig"><span class="ubtn">Buy now</span></span>Paying, unless you said so. Everything is left ready.</li>
+        <li><span class="fig"><svg viewBox="0 0 40 34" aria-hidden="true"><path fill="none" stroke="#fff" stroke-width="5" d="M16 17h22M30 17v8M37 17v7"/><circle cx="10" cy="17" r="7" fill="none" stroke="#fff" stroke-width="5"/></svg></span>Using a password manager</li>
+        <li><span class="fig"><svg viewBox="0 0 40 34" aria-hidden="true"><path fill="#fff" d="M20 1 34 6v10c0 9-6 14-14 17C12 30 6 25 6 16V6z"/><path fill="#7d3056" d="M20 5v24c-6-3-10-7-10-13V8.600z"/></svg></span>Answering Windows security prompts</li>
+        <li><span class="fig"><span class="fld">Administrator</span></span>Controlling programs that run as administrator</li>
+        </ul></div>
+  </div>
+</section>
+
+<section class="band"><div class="wrap two">
+  <div>
+    <h2>Your hand goes first</h2>
+    <p>Before every single letter and click, Glide checks whether you are doing something yourself. If so, it lets you finish and then goes on. Moving the mouse disturbs nothing.</p>
+    <figure>
+      <svg viewBox="0 0 60 10" role="img" aria-label="600 small squares, one for each letter. Only the first 40 are filled.">
+        <defs><pattern id="p0" width="1" height="1" patternUnits="userSpaceOnUse"><rect x=".12" y=".12" width=".76" height=".76" fill="var(--line)"/></pattern>
+        <pattern id="p1" width="1" height="1" patternUnits="userSpaceOnUse"><rect x=".12" y=".12" width=".76" height=".76" fill="var(--coral)"/></pattern></defs>
+        <rect width="60" height="10" fill="url(#p0)"/><rect width="40" height="1" fill="var(--paper)"/><rect width="40" height="1" fill="url(#p1)"/>
+      </svg>
+      <figcaption>A test on this PC had Glide type 600 letters and pressed a key in between. Typing stopped at once, at letter 40. Two seconds later Glide went on by itself.</figcaption>
+    </figure>
+  </div>
+  <dl class="keys">
+    <div><dt>Click, scroll or type</dt><dd>Glide lets you finish, then goes on by itself</dd></div>
+    <div><dt><kbd>Esc</kbd></dt><dd>Keeps it waiting</dd></div>
+    <div><dt><kbd>Ctrl</kbd><kbd>Alt</kbd><kbd>Enter</kbd></dt><dd>Lets it go on</dd></div>
+    <div><dt><kbd>Ctrl</kbd><kbd>Alt</kbd><kbd>Space</kbd></dt><dd>Calls Glide in any app. Hold it while you speak, or tap it once</dd></div>
+    <div><dt><kbd>Esc</kbd><kbd>Esc</kbd></dt><dd>Ends the task for good</dd></div>
+  </dl>
+</div></section>
+
+<section class="travel"><div class="halves">
+  <div class="stay"><h2>Stays on your PC</h2>
+    <ul>
+      <li><b>Your voice</b>A speech model on this PC turns it into text.</li>
+      <li><b>The live view</b>Glide watches the screen here. Claude only gets single pictures.</li>
+      <li><b>Your sign-in</b>Claude Code keeps it. Glide never reads it.</li>
+      <li><b>The log</b>It lists kinds of steps, but not your words, typed text or pictures.</li>
+    </ul></div>
+  <div class="leave"><h2>Goes to Anthropic during a task</h2>
+    <ul>
+      <li><b>Your instruction</b>And anything you add along the way.</li>
+      <li><b>Pictures of the screen</b>Or only of the one app you picked. So close anything private first.</li>
+      <li><b>What each step did</b>So that Claude can plan the next one.</li>
+    </ul>
+    <p>Your Claude privacy settings decide whether Anthropic may use this to improve its models.</p></div>
+</div></section>
+
+<section class="band"><div class="wrap two">
+  <div>
+    <h2>It runs on your Claude plan</h2>
+    <p>Every answer from Claude counts toward the limits you already have, just like a chat with Claude. There is no key and no second bill. If paid extra usage is switched on for your account, Glide stops after the first answer and does nothing on your PC.</p>
+  </div>
+  <div class="meter">
+    <div><span>5-hour limit</span><span>41% used</span><i style="--v:41%"></i></div>
+    <div><span>Weekly limit</span><span>34% used</span><i style="--v:34%"></i></div>
+    <p>Example values. Glide shows yours as soon as Claude reports them.</p>
+  </div>
+</div></section>
+
+<footer class="band"><div class="wrap">
+  <div><h2>See it move for real</h2>
+    <p>Double-click <code>run.cmd</code> in the project folder. If no window comes up, open it with the left sign on the blue shape. Then press <b>Watch the demo</b>. Glide types, scrolls and sends, and holds back a step that nobody asked for, all in a harmless practice window. It needs no sign-in, and nothing leaves your PC.</p></div>
+  <svg viewBox="0 0 64 28" aria-hidden="true"><path fill="#cfe1e6" d="M39 11 51 0l4 .5L47 11z"/><path fill="#fff" d="M6 12.500 30 9.500c14-2 26 .500 31 4.500-5 4-19 5-31 3L6 15.500z"/><path fill="#24416a" d="M42 9.300c6-.4 11 .9 14 3.200l-13 .7z"/><path fill="#f3f9fb" d="M37 13.500 17 27.500h7l22-13z"/><path fill="#a1c8fa" d="m7 13.500-5-11h8l5 10.500zM0 1.500h14v2H0z"/></svg>
+</div></footer>
+
+<script>
+{
+const $ = id => document.getElementById(id);
+const calm = matchMedia('(prefers-reduced-motion:reduce)').matches;
+const TEXT = 'Hi Dana, Thursday at ten works for me.';
+const CLICK_REPLY = 'opened the reply', TYPE = 'wrote the answer', CLICK_SEND = 'sent it';
+
+// fly: from, to, what is carried. work: what the shape beside the pointer says at that moment.
+const beats = [
+  { id: 'ask', busy: ['you'], fly: [['you', 'glide', 'your words']] },
+  { id: 'words', busy: ['glide'], fly: [['glide', 'claude', 'your words']], work: 'Starting' },
+  { id: 'look', busy: ['glide'], fly: [['glide', 'claude', 'a picture']], work: 'Thinking' },
+  { id: 'idea', busy: ['claude'], fly: [['claude', 'glide', 'a suggestion']], work: 'Thinking' },
+  { id: 'check', busy: ['glide'], fly: [], work: 'Opening a reply' },
+  { id: 'act', busy: ['glide'], fly: [], work: 'Opening a reply' },
+  { id: 'again', busy: ['glide', 'claude'], fly: [['glide', 'claude', 'what has changed'], ['claude', 'glide', 'the next step']], work: 'Writing the answer' },
+  { id: 'send', busy: ['glide'], fly: [], work: 'Sending it' },
+  { id: 'twice', busy: ['glide', 'claude'], fly: [['glide', 'claude', 'look again'], ['claude', 'glide', 'leave it out']], work: 'Checking' },
+  { id: 'done', busy: ['you', 'claude'], fly: [['claude', 'glide', 'the result'], ['glide', 'you', 'the result']] }
+];
+let at = 0, mode = 'run', timers = [], frame = 0, pointerAt = null, ringAt = null;
+
+const later = (f, ms) => timers.push(setTimeout(f, calm ? 0 : ms));
+const quiet = () => { timers.forEach(clearTimeout); timers = []; cancelAnimationFrame(frame); };
+const show = (id, on) => { $(id).hidden = !on; };
+
+// ----- the glider between you, Glide and Claude -----
+const lane = (a, b) => $(a === 'claude' || b === 'claude' ? 'laneB' : 'laneA');
+const name = s => s === 'you' ? 'You' : s === 'glide' ? 'Glide' : 'Claude';
+const toRight = (a, b) => a === 'you' || b === 'claude';
+function put(l, p, right, parked) {
+  const w = l.offsetWidth, h = 54, x = l.offsetLeft + (.08 + .84 * p) * w, q = .08 + .84 * p, y = 6 + h * (1 - 4 * q * (1 - q));
+  const slope = parked ? 0 : Math.atan2(-4 * h * (1 - 2 * q), w) * 180 / Math.PI;
+  $('plane').style.transform = `translate(${x}px,${y}px) translate(-50%,-50%) scaleX(${right ? 1 : -1}) rotate(${right ? slope : -slope}deg)`;
+}
+function fly(legs, then) {
+  const leg = n => {
+    if (n >= legs.length) { if (then) then(); return; }
+    const [a, b] = legs[n], l = lane(a, b), right = toRight(a, b), start = performance.now();
+    if (calm) { put(l, .5, right); leg(n + 1); return; }
+    const tick = now => {
+      const t = Math.min(1, Math.max(0, now - start) / 1250), e = t * t * (3 - 2 * t);
+      put(l, right ? e : 1 - e, right);
+      if (t < 1) frame = requestAnimationFrame(tick); else later(() => leg(n + 1), 200);
+    };
+    frame = requestAnimationFrame(tick);
+  };
+  leg(0);
+}
+
+// ----- pointer and ring on the drawn screen -----
+function middle(e) {
+  const s = $('screen'), a = e.getBoundingClientRect(), b = s.getBoundingClientRect();
+  return [a.left - b.left - s.clientLeft + a.width / 2, a.top - b.top - s.clientTop + a.height / 2];
+}
+function rest() { const s = $('screen'); return [s.clientWidth * .3, s.clientHeight * .56]; }
+function point(target, dx = 0, dy = 0) {
+  pointerAt = [target, dx, dy];
+  const [x, y] = target && target.offsetParent ? middle(target) : pointerAt.last || rest();
+  pointerAt.last = [x, y];
+  $('ptr').style.transform = `translate(${x + dx}px,${y + dy}px)`;
+  // The shape that goes along stays on the screen.
+  const w = $('work');
+  w.style.transform = `translate(${Math.min(x + dx, $('screen').clientWidth - w.offsetWidth - 46)}px,${y + dy}px)`;
+}
+function mark(target) {
+  ringAt = target;
+  show('ring', !!target);
+  if (target) {
+    const [x, y] = middle(target), r = $('ring');
+    r.style.width = target.offsetWidth + 14 + 'px'; r.style.height = target.offsetHeight + 14 + 'px';
+    r.style.transform = `translate(${x}px,${y}px) translate(-50%,-50%)`;
+  }
+}
+function click(target, then) {
+  point(target);
+  later(() => { target.classList.add('hit'); later(() => { target.classList.remove('hit'); then(); }, 220); }, 950);
+}
+function type(n, then) {
+  $('typed').textContent = TEXT.slice(0, n);
+  if (n < TEXT.length) later(() => type(n + (calm ? TEXT.length : 1), then), 42); else if (then) then();
+}
+
+// ----- one moment of the story -----
+function draw() {
+  quiet();
+  const b = beats[at], id = mode === 'run' ? b.id : mode, running = mode === 'run' && !!b.work;
+  for (const t of $('texts').children) t.classList.toggle('on', t.id === 't-' + id);
+  [...$('dots').children].forEach((d, n) => { d.className = n === at ? 'now' : n < at ? 'past' : ''; d.setAttribute('aria-current', n === at ? 'step' : 'false'); });
+  $('back').disabled = at === 0 && mode === 'run';
+  $('next').textContent = id === 'paused' ? 'Go on' : id === 'stopped' || b.id === 'done' ? 'Start again' : 'Next';
+  $('touch').disabled = !running;
+  $('esc').disabled = !running && mode !== 'paused';
+
+  // who is busy, and what is on its way
+  const legs = mode === 'run' ? b.fly : [];
+  const busy = mode === 'paused' || mode === 'stopped' ? ['you'] : b.busy;
+  for (const s of document.querySelectorAll('.st')) s.classList.toggle('busy', busy.includes(s.dataset.st));
+  for (const l of [$('laneA'), $('laneB')]) {
+    const mine = legs.filter(([a, c]) => lane(a, c) === l);
+    l.classList.toggle('used', mine.length > 0);
+    l.querySelector('.tag').innerHTML = mine.map(([a, c, what]) => toRight(a, c) ? what + ' →' : '← ' + what).join('<br>');
+  }
+
+  $('said').innerHTML = legs.map(([a, c, what]) => name(a) + ' to ' + name(c) + ': ' + what).join('<br>');
+
+  // the drawn screen, as it is before this moment begins
+  const past = beats.findIndex(x => x.id === 'act') < at, typed = beats.findIndex(x => x.id === 'again') < at, sent = beats.findIndex(x => x.id === 'send') < at;
+  if (mode !== 'paused' && mode !== 'stopped') {
+    $('mail').classList.toggle('open', past);
+    $('mail').classList.toggle('sent', sent);
+    $('typed').textContent = typed ? TEXT : '';
+  }
+  show('gAsk', id === 'ask');
+  $('work').textContent = b.work || '';
+  show('work', running);
+  show('bar', running || mode === 'paused');
+  if (mode === 'paused') tell('After you', 'Glide goes on as soon as you let go of the mouse and keyboard. Esc keeps it waiting.'); else tell('', '');
+  show('nopic', id === 'look');
+  show('finder', id === 'look');
+  show('slip', id === 'idea');
+  show('judge', id === 'check');
+  show('doubt', id === 'twice');
+  mark(null);
+
+  if (mode === 'paused') { point(pointerAt && pointerAt[0], 74, 46); if (!calm) later(() => go(at), 5200); return; }
+  if (mode === 'stopped') { finish('Stopped', stepsSoFar()); return; }
+
+  fly(legs, () => {
+    if (id === 'idea') { const [x, y] = middle($('reply')), k = 1456 / $('screen').clientWidth; $('spot').textContent = 'Click at ' + Math.round(x * k) + ', ' + Math.round(y * k); }
+    if (id === 'again') { show('finder', false); point($('typed'), 0, 10); later(() => type(0), 700); }
+    if (id === 'done') finish('I replied to Dana that Thursday at ten works.', 'The microphone is still open, so just go on talking.');
+  });
+  if (!legs.length) put($('laneB'), .02, true, true);
+  if (id === 'idea') $('spot').textContent = '…';
+  if (id === 'check') { point(null); mark($('reply')); }
+  else if (id === 'act') { point(null); mark($('reply')); click($('reply'), () => { mark(null); $('mail').classList.add('open'); }); }
+  else if (id === 'again') { point($('typed'), 0, 10); show('finder', true); }
+  else if (id === 'send') { point($('typed'), 0, 10); mark($('send')); click($('send'), () => { mark(null); $('mail').classList.add('sent'); }); }
+  else if (id === 'twice' || id === 'done') point($('send'));
+  else point(null);
+}
+function stepsSoFar() {
+  const n = $('typed').textContent.length, steps = $('mail').classList.contains('open') ? [CLICK_REPLY] : [];
+  if (n) steps.push(n < TEXT.length ? 'began to write the answer' : TYPE);
+  if ($('mail').classList.contains('sent')) steps.push(CLICK_SEND);
+  return steps.length ? 'Until then, Glide ' + steps.join(', ') + '.' : 'Nothing was done yet.';
+}
+// What the shape at the bottom says. With nothing to say it only offers its three signs.
+function tell(says, more, ended) {
+  $('bSays').textContent = says; $('bMore').textContent = more;
+  $('bar').classList.toggle('says', !!says);
+  show('bSays', !!says); show('bMore', !!more);
+  show('bPause', !ended); show('bStop', !ended);
+}
+function finish(says, more) { tell(says, more, true); show('bar', true); show('work', false); }
+function go(n, m = 'run') {
+  at = Math.max(0, Math.min(beats.length - 1, n)); mode = m; draw();
+  try { history.replaceState(null, '', '#' + beats[at].id); } catch (e) { }
+}
+const pause = () => { if (!$('touch').disabled) { mode = 'paused'; draw(); } };
+const stop = () => { if (!$('esc').disabled) { mode = 'stopped'; draw(); } };
+const forward = () => { if ($('next').disabled) return; if (mode === 'paused') go(at); else if (mode === 'stopped' || at === beats.length - 1) go(0); else go(at + 1); };
+const backward = () => { if (!$('back').disabled) go(mode === 'run' ? at - 1 : at); };
+
+beats.forEach((b, n) => {
+  const d = document.createElement('button');
+  d.setAttribute('aria-label', 'Step ' + (n + 1) + ' of ' + beats.length + ': ' + $('t-' + b.id).querySelector('h2').textContent);
+  d.title = $('t-' + b.id).querySelector('h2').textContent;
+  d.onclick = () => go(n);
+  $('dots').append(d);
+});
+$('next').onclick = forward; $('back').onclick = backward; $('start').onclick = () => go(1);
+$('touch').onclick = $('bPause').onclick = pause; $('esc').onclick = $('bStop').onclick = stop;
+let lastEsc = -1e4;
+addEventListener('keydown', e => {
+  if (e.ctrlKey || e.altKey || e.metaKey) return;
+  if (e.key === 'ArrowRight') forward();
+  else if (e.key === 'ArrowLeft') backward();
+  else if (e.key === 'Escape' && !e.repeat) { if (e.timeStamp - lastEsc < 700) stop(); lastEsc = e.timeStamp; }
+});
+new ResizeObserver(() => { if (pointerAt) point(...pointerAt); if (ringAt) mark(ringAt); }).observe($('screen'));
+const first = beats.findIndex(b => '#' + b.id === location.hash);
+go(first < 0 ? 0 : first);
+}
+</script>
+</body>
+</html>

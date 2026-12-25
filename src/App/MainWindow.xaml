@@ -1,0 +1,106 @@
+<Window xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml" xmlns:g="clr-namespace:Glide.App;assembly=Glide"
+        Title="Glide" Width="560" Height="700" MinWidth="440" MinHeight="480"
+        WindowStartupLocation="CenterScreen" Background="{DynamicResource Paper}" Foreground="{DynamicResource Text}"
+        FontFamily="Segoe UI Variable Text, Segoe UI" FontSize="14" UseLayoutRounding="True" TextOptions.TextRenderingMode="Grayscale">
+  <Grid x:Name="Root">
+    <!-- The paint and the sheets in it: the places, the settings, the welcome. See Ground.cs and MainWindow.cs. -->
+    <Border x:Name="GroundBox"/>
+
+    <DockPanel x:Name="Bar" Height="44" VerticalAlignment="Top" LastChildFill="True">
+      <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" VerticalAlignment="Top">
+        <Button x:Name="NewTaskButton" Style="{DynamicResource QuietOnPaint}" Content="Start _over" Height="32" FontSize="12" Visibility="Collapsed" ToolTip="Forgets this conversation and clears the window"/>
+        <Button x:Name="SettingsButton" Style="{DynamicResource QuietOnPaint}" Content="_Settings" Height="32" FontSize="12" Margin="0,0,4,0"/>
+        <Button x:Name="BackButton" Style="{DynamicResource QuietOnPaint}" Content="_Done" Height="32" FontSize="12" FontWeight="SemiBold" Margin="0,0,4,0" Visibility="Collapsed"/>
+        <Button x:Name="MinButton" Style="{DynamicResource Caption}" Content="&#xE921;" AutomationProperties.Name="Minimize"/>
+        <Button x:Name="MaxButton" Style="{DynamicResource Caption}" Content="&#xE922;" AutomationProperties.Name="Maximize"/>
+        <Button x:Name="CloseButton" Style="{DynamicResource CaptionClose}" Content="&#xE8BB;" AutomationProperties.Name="Close"/>
+      </StackPanel>
+      <StackPanel Orientation="Horizontal" VerticalAlignment="Center" Margin="30,0,8,1">
+        <TextBlock x:Name="NameText" Text="Glide" FontSize="12" FontWeight="SemiBold" Foreground="{DynamicResource PaintInk}"/>
+        <TextBlock x:Name="StatusText" Text="Ready" FontSize="12" Foreground="{DynamicResource PaintQuiet}" Margin="10,0,0,0" Visibility="Collapsed" AutomationProperties.LiveSetting="Polite"/>
+        <TextBlock x:Name="UsageText" FontSize="12" Foreground="{DynamicResource PaintQuiet}" Margin="10,0,0,0" TextTrimming="CharacterEllipsis" Typography.NumeralAlignment="Tabular"/>
+      </StackPanel>
+    </DockPanel>
+
+    <StackPanel x:Name="Say" VerticalAlignment="Bottom">
+      <Border x:Name="Notice" Background="{DynamicResource WrongFill}" CornerRadius="11" Padding="20,10,20,11" Margin="10,10,10,0" Visibility="Collapsed">
+        <TextBlock x:Name="NoticeText" TextWrapping="Wrap" LineHeight="20" Foreground="{DynamicResource WrongText}" AutomationProperties.LiveSetting="Assertive"/>
+      </Border>
+      <Grid Margin="20,10,20,0">
+        <TextBlock x:Name="Placeholder" Text="Say it or type it" IsHitTestVisible="False" FontFamily="Segoe UI Variable Display, Segoe UI" FontSize="21"
+                   Foreground="{DynamicResource PaintQuiet}" Margin="10,4,10,4" TextTrimming="CharacterEllipsis"/>
+        <TextBox x:Name="Instruction" AcceptsReturn="False" TextWrapping="Wrap" MaxHeight="124" MaxLength="8000" FontFamily="Segoe UI Variable Display, Segoe UI" FontSize="21"
+                 VerticalScrollBarVisibility="Auto" BorderThickness="0" Background="Transparent" Foreground="{DynamicResource PaintInk}" CaretBrush="{DynamicResource PaintInk}"
+                 SelectionBrush="{DynamicResource PaintInk}" SelectionOpacity="0.22" Padding="8,4" SpellCheck.IsEnabled="True" AutomationProperties.Name="What should Claude do?"/>
+      </Grid>
+      <DockPanel Margin="19,8,20,18" LastChildFill="False">
+        <ComboBox x:Name="Scope" DockPanel.Dock="Left" MaxWidth="280" AutomationProperties.Name="Where Claude may work" ToolTip="Where Claude may work"/>
+        <Grid DockPanel.Dock="Right">
+          <Button x:Name="TalkButton" Style="{DynamicResource MainOnPaint}" Padding="12,0,18,0" MinWidth="100" AutomationProperties.Name="Speak">
+          <StackPanel Orientation="Horizontal">
+            <g:LittleMicrophone Width="24" Height="24" Margin="0,0,6,0" Ink="{DynamicResource MainText}" Ground="{DynamicResource MainFill}"/>
+            <AccessText Text="S_peak" VerticalAlignment="Center"/>
+          </StackPanel>
+        </Button>
+          <Button x:Name="StartButton" Style="{DynamicResource MainOnPaint}" Content="Start" MinWidth="100" Visibility="Hidden"/>
+        </Grid>
+      </DockPanel>
+    </StackPanel>
+
+    <!-- Both of these are put onto a sheet each, see MainWindow.cs. -->
+    <Border x:Name="Welcome" Visibility="Collapsed">
+      <StackPanel x:Name="Intro" Margin="20,22,20,20" VerticalAlignment="Top">
+        <TextBlock Text="What would you like done?" FontFamily="Segoe UI Variable Display, Segoe UI" FontSize="28" LineHeight="36" TextWrapping="Wrap"/>
+        <TextBlock x:Name="TalkKeyHint" TextWrapping="Wrap" LineHeight="21" Margin="0,8,0,0"/>
+        <TextBlock TextWrapping="Wrap" LineHeight="21" Foreground="{DynamicResource Quiet}" Margin="0,10,0,0"
+                   Text="Glide sees your screen, uses the mouse and types for you. Take the mouse and it waits. Press Esc to hold it, twice to stop it."/>
+        <Button x:Name="DemoButton" Content="Watch the _demo" HorizontalAlignment="Left" Margin="0,18,0,0"
+                ToolTip="Runs a fixed script in a practice window. No sign-in is needed, and nothing leaves this PC."/>
+      </StackPanel>
+    </Border>
+    <Border x:Name="SettingsView" Visibility="Collapsed">
+      <ScrollViewer x:Name="SettingsScroll" VerticalScrollBarVisibility="Auto" Focusable="False" Margin="0,8,4,8">
+        <StackPanel Margin="20,8,16,18">
+          <TextBlock Style="{DynamicResource Heading}" Text="Tasks" Margin="0,0,0,2"/>
+          <StackPanel x:Name="HowItWorks"/>
+          <TextBlock Style="{DynamicResource Heading}" Text="Voice"/>
+          <StackPanel x:Name="HowItListens"/>
+          <TextBlock x:Name="VoiceStatus" TextWrapping="Wrap" LineHeight="20" Margin="0,6,0,0" AutomationProperties.LiveSetting="Polite"/>
+          <Grid x:Name="VoiceProgress" Height="8" Margin="0,10,0,0" Visibility="Collapsed">
+            <Border CornerRadius="4" Background="{DynamicResource Chosen}"/>
+            <Border x:Name="VoicePart" CornerRadius="4" Background="{DynamicResource Accent}" HorizontalAlignment="Left"/>
+          </Grid>
+          <WrapPanel Margin="0,10,0,0">
+            <Button x:Name="VoiceButton" Content="Download it" MinWidth="110" Margin="0,0,8,0"/>
+            <Button x:Name="TryVoiceButton" Content="Try your microphone" Visibility="Collapsed"/>
+          </WrapPanel>
+          <TextBlock x:Name="VoiceResult" TextWrapping="Wrap" LineHeight="20" Margin="0,10,0,0" Visibility="Collapsed" AutomationProperties.LiveSetting="Polite"/>
+          <TextBlock Style="{DynamicResource Heading}" Text="Start and look"/>
+          <StackPanel x:Name="HowItLooks"/>
+          <Button x:Name="QuitButton" Content="Quit Glide" HorizontalAlignment="Left" MinWidth="110" Margin="0,12,0,0"/>
+          <TextBlock Style="{DynamicResource Heading}" Text="Your Claude plan"/>
+          <TextBlock x:Name="PlanStatus" TextWrapping="Wrap" LineHeight="20" AutomationProperties.LiveSetting="Polite"/>
+          <WrapPanel Margin="0,12,0,10">
+            <Button x:Name="SignInButton" Content="Sign _in" MinWidth="92" Margin="0,0,8,0"/>
+            <Button x:Name="SignOutButton" Style="{DynamicResource QuietButton}" Content="Sign out" Visibility="Collapsed"/>
+            <Button x:Name="CheckPlanButton" Style="{DynamicResource QuietButton}" Content="Check again"/>
+            <Button x:Name="InstallButton" Style="{DynamicResource QuietButton}" Content="How to install it (opens your browser)" Visibility="Collapsed"/>
+          </WrapPanel>
+          <TextBlock Style="{DynamicResource Help}"
+                     Text="Glide works through Claude Code, Anthropic&#8217;s own program, and counts toward the limits of your Claude plan. It uses no API key, and there is no extra bill. If paid extra usage is switched on for your account, Glide stops after Claude&#8217;s first reply and does nothing on this PC."/>
+          <TextBlock Style="{DynamicResource Heading}" Text="What leaves this PC"/>
+          <TextBlock TextWrapping="Wrap" LineHeight="20"
+                     Text="While a task runs, pictures of the area Claude may use, your words as text and your notes go to Anthropic. The sound of your voice never does. Close anything private first, or limit the task to one window."/>
+          <TextBlock Style="{DynamicResource Help}" Margin="0,6,0,0"
+                     Text="Your Claude privacy settings decide whether Anthropic may use them to improve its models. Glide&#8217;s log lists kinds of steps, rules and token counts. It leaves out your words, notes, typed text, window names and pictures."/>
+          <WrapPanel Margin="-11,8,0,0">
+            <Button x:Name="PrivacyButton" Style="{DynamicResource QuietButton}" Content="Privacy settings (opens your browser)"/>
+            <Button x:Name="OpenLogButton" Style="{DynamicResource QuietButton}" Content="Open the log folder"/>
+            <Button x:Name="LicenceButton" Style="{DynamicResource QuietButton}" Content="Licence of the speech model (opens your browser)"/>
+          </WrapPanel>
+        </StackPanel>
+      </ScrollViewer>
+    </Border>
+  </Grid>
+</Window>
