@@ -8,7 +8,7 @@ using Glide.Core;
 namespace Glide.Tests
 {
     /// <summary>Steps that begin while Claude is still writing the rest of its reply.</summary>
-    [Suite]
+    [Suite(Timed = true)]
     public static class EarlyTests
     {
         private const string Click = "left_click {\"coordinate\":[100,200]}";

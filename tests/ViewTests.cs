@@ -164,7 +164,7 @@ namespace Glide.Tests
         public void Dispose() { }
     }
 
-    [Suite(Parts = 3)]
+    [Suite(Parts = 3, Timed = true)]
     public static class RelaxedViewTests
     {
         private static int AskedIn(RestlessScreen screen, int ms) { int before = screen.Asked; Thread.Sleep(ms); return screen.Asked - before; }
@@ -227,7 +227,7 @@ namespace Glide.Tests
         }
     }
 
-    [Suite(Parts = 3)]
+    [Suite(Parts = 3, Timed = true)]
     public static class SettleTests
     {
         public static void GoesOnAsSoonAsThePageIsThere()
@@ -317,7 +317,7 @@ namespace Glide.Tests
 
     }
 
-    [Suite]
+    [Suite(Timed = true)]
     public static class LiveViewTests
     {
         public static void ShowsWhatCameAndWent()
@@ -415,7 +415,7 @@ namespace Glide.Tests
 
     }
 
-    [Suite]
+    [Suite(Timed = true)]
     public static class LiveViewWaitTests
     {
         public static void SurvivesALostScreen()

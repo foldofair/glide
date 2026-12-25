@@ -606,7 +606,7 @@ namespace Glide.Tests
         }
     }
 
-    [Suite]
+    [Suite(Timed = true)]
     public static class ExecutorTests
     {
         private static ComputerAction Do(string member, string json) { return ComputerAction.Parse(member, Json.ReadObject(json)); }

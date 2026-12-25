@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Concurrent;
+using System.Collections.Generic;
 using System.Diagnostics;
 using System.IO;
 using System.Linq;
@@ -21,6 +22,8 @@ namespace Glide.Tests
         public bool Speed;
         /// <summary>How many of its tests may run at the same time. Only for tests that share nothing.</summary>
         public int Parts = 1;
+        /// <summary>Measures how long something takes. On a PC with few cores its tests run last and alone, because the others would hold them up.</summary>
+        public bool Timed;
     }
 
     public sealed class SkipException : Exception { public SkipException(string m) : base(m) { } }
@@ -71,16 +74,15 @@ namespace Glide.Tests
             if (args.Contains("--clipboard")) { Console.WriteLine(LongTextTests.OnAClipboardOfItsOwn()); return 0; }
             bool live = args.Contains("--live"), speed = args.Contains("--speed");
             string only = args.FirstOrDefault(a => !a.StartsWith("--"));
-            var suites = Assembly.GetExecutingAssembly().GetTypes().OrderBy(t => t.Name).Where(t =>
-            {
-                var suite = (SuiteAttribute)Attribute.GetCustomAttribute(t, typeof(SuiteAttribute));
-                return suite != null && suite.Live == live && suite.Speed == speed;
-            }).ToList();
+            Func<Type, SuiteAttribute> about = t => (SuiteAttribute)Attribute.GetCustomAttribute(t, typeof(SuiteAttribute));
+            var suites = Assembly.GetExecutingAssembly().GetTypes().OrderBy(t => t.Name).Where(t => about(t) != null && about(t).Live == live && about(t).Speed == speed);
             var clock = Stopwatch.StartNew();
             // The safe suites do not depend on each other, so they run side by side. The live ones share one mouse.
-            var threads = suites.SelectMany(t =>
+            int cores = Convert.ToString((long)Process.GetCurrentProcess().ProcessorAffinity, 2).Count(c => c == '1');
+            Func<Type, bool> alone = t => live || about(t).Timed && cores < 8;
+            Func<bool, List<Thread>> threads = one => suites.Where(t => alone(t) == one).SelectMany(t =>
             {
-                int parts = ((SuiteAttribute)Attribute.GetCustomAttribute(t, typeof(SuiteAttribute))).Parts, left = parts;
+                int parts = about(t).Parts, left = parts;
                 var next = new ConcurrentQueue<MethodInfo>(t.GetMethods(BindingFlags.Public | BindingFlags.Static | BindingFlags.DeclaredOnly));
                 return Enumerable.Range(0, parts).Select(part =>
                 {
@@ -95,8 +97,10 @@ namespace Glide.Tests
                     return th;
                 }).ToList();
             }).ToList();
-            foreach (Thread th in threads) { th.Start(); if (live) Finish(th); }
-            foreach (Thread th in threads) Finish(th);
+            List<Thread> together = threads(false);
+            together.ForEach(th => th.Start());
+            together.ForEach(Finish);
+            foreach (Thread th in threads(true)) { th.Start(); Finish(th); }
             Temp.DeleteAll();
             Console.WriteLine();
             Console.WriteLine(_passed + " passed, " + _failed + " failed, " + _skipped + " skipped, in " + (clock.ElapsedMilliseconds / 1000.0).ToString("0.0") + " s");

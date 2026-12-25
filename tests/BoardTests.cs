@@ -162,9 +162,8 @@ namespace Glide.Tests
 
         private static void Save(string name, Action<DrawingContext> ground, double seconds, params string[] actions)
         {
-            var writing = new ScreenWriting(() => IntPtr.Zero);
             var items = new List<Drawing>();
-            var board = new Board(new Recorder(writing, items));
+            var board = new Board(new Recorder(items));
             foreach (string a in actions) { int i = a.IndexOf(' '); board.Apply(ComputerAction.Parse(a.Substring(0, i), Json.ReadObject(a.Substring(i + 1))), Map); }
             var canvas = new Canvas { Width = Screen.Width, Height = Screen.Height };
             var clock = Stopwatch.StartNew();
@@ -192,13 +191,12 @@ namespace Glide.Tests
             using (var f = File.Create(Path.Combine(folder, name + ".png"))) png.Save(f);
         }
 
-        /// <summary>Measures like the real thing, but only keeps a list.</summary>
+        /// <summary>Measures like the real thing, whatever monitor this PC has, but only keeps a list.</summary>
         private sealed class Recorder : IBoardView
         {
-            private readonly ScreenWriting _real;
             private readonly List<Drawing> _items;
-            public Recorder(ScreenWriting real, List<Drawing> items) { _real = real; _items = items; }
-            public RectI Measure(Drawing d) { return _real.Measure(d); }
+            public Recorder(List<Drawing> items) { _items = items; }
+            public RectI Measure(Drawing d) { return ScreenWriting.Measure(d, Screen); }
             public void Show(Drawing d) { _items.RemoveAll(o => o.Id == d.Id); _items.Add(d); }
             public void Remove(Drawing d) { _items.Remove(d); }
         }
