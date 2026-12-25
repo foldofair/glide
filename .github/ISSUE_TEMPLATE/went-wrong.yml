@@ -1,0 +1,31 @@
+name: Something went wrong
+description: Glide did the wrong thing, or nothing
+body:
+  - type: textarea
+    id: said
+    attributes:
+      label: What did you say or type?
+      description: Leave out names and anything private.
+    validations:
+      required: true
+  - type: textarea
+    id: happened
+    attributes:
+      label: What happened, and what should have happened?
+    validations:
+      required: true
+  - type: input
+    id: app
+    attributes:
+      label: Which app or website was it in?
+  - type: input
+    id: pc
+    attributes:
+      label: Your PC
+      placeholder: Windows 11, one 4K screen at 150 %, Glide 0.3.0, Claude Code 2.1.354
+  - type: textarea
+    id: log
+    attributes:
+      label: The last lines of %LOCALAPPDATA%\Glide\log\glide.log
+      description: It holds no words, names or pictures. Look at it before you paste it.
+      render: text
