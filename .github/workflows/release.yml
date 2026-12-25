@@ -1,8 +1,6 @@
-# A tag such as v0.3.0 builds a release. It stays a draft until somebody has looked at it and publishes it.
+# The button "Run workflow" builds a release of the version in src/App/Program.cs. It stays a draft until somebody has looked at it and publishes it, which also sets the tag.
 name: Release
-on:
-  push:
-    tags: ["v*"]
+on: workflow_dispatch
 permissions:
   contents: write
   id-token: write
@@ -18,7 +16,7 @@ jobs:
         run: call test.cmd
       - name: Pack
         shell: powershell
-        run: .\.github\pack.ps1 -Version $env:GITHUB_REF_NAME
+        run: .\.github\pack.ps1
       - uses: actions/attest-build-provenance@v2
         with:
           subject-path: dist/Glide-windows-x64.zip
@@ -26,4 +24,6 @@ jobs:
         shell: powershell
         env:
           GH_TOKEN: ${{ github.token }}
-        run: gh release create $env:GITHUB_REF_NAME dist/Glide-windows-x64.zip dist/SHA256SUMS --draft --generate-notes --title "Glide $env:GITHUB_REF_NAME"
+        run: |
+          $version = 'v' + ((Get-Item bin\Glide.exe).VersionInfo.FileVersion -replace '\.0$')
+          gh release create $version dist/Glide-windows-x64.zip dist/SHA256SUMS --draft --target $env:GITHUB_SHA --generate-notes --title "Glide $version"
